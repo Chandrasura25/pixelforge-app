@@ -13,6 +13,9 @@ return Application::configure(basePath: dirname(__DIR__))
         health: '/up',
     )
     ->withMiddleware(function (Middleware $middleware) {
+        // Laravel Cloud terminates TLS in front of the app.
+        $middleware->trustProxies(at: '*');
+
         // Pixelforge can't send a CSRF token; the route verifies its HMAC signature instead.
         $middleware->validateCsrfTokens(except: ['webhooks/pixelforge']);
 
