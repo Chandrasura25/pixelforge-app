@@ -204,6 +204,23 @@ class PixelforgeTest extends TestCase
         Queue::assertPushed(SubmitGeneration::class);
     }
 
+    public function test_a_missed_webhook_is_recovered_by_polling_when_the_user_opens_their_history(): void
+    {
+        [$user, $generation] = $this->acceptedGeneration();
+        Generation::whereKey($generation->id)->update(['status' => Generation::PROCESSING, 'updated_at' => now()->subMinutes(2)]);
+        Http::fake([
+            '*/v1/pricing' => Http::response($this->pricing()),
+            '*/v1/generations/gen_1' => Http::response($this->remote($generation, 'succeeded')),
+        ]);
+
+        $this->actingAs($user)->get('/generations')->assertOk();
+
+        $generation->refresh();
+        $this->assertSame(Generation::SUCCEEDED, $generation->status);
+        $this->assertSame(381_887_500, $generation->charge_nanos);
+        $this->assertSame(5 * Money::NANOS_PER_DOLLAR - 381_887_500, app(Ledger::class)->balance($user));
+    }
+
     // ---------------------------------------------------------------- helpers
 
     /** @return array{0: User, 1: Generation} */

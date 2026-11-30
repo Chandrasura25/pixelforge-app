@@ -37,8 +37,11 @@ generate it through Pixelforge, and are charged Pixelforge's exact cost plus 25%
   retries never create a second generation. 429 / 503 are retried after `Retry-After` (or exponential
   backoff), at most 6 attempts, then the generation fails and the hold is released. Content-policy and
   daily-limit rejections fail immediately and cost nothing.
-- **Missed webhooks**: `pixelforge:sync` runs every minute and polls anything that hasn't changed for a
-  minute. Delivery isn't guaranteed, so this is the safety net.
+- **Missed webhooks**: delivery isn't guaranteed, so `PendingSync` polls generations that haven't changed
+  for a while. It runs when a user opens their history (throttled to once per 15s per user) and from
+  `php artisan pixelforge:sync` for hosts that keep a scheduler running. The deployed app sleeps when idle,
+  so it doesn't rely on a scheduler: Pixelforge's own webhook retries wake it up, and the history page
+  catches anything still missing.
 
 ## Operator report (stretch goal)
 

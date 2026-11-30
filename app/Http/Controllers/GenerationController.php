@@ -22,8 +22,13 @@ class GenerationController
     public const SIZES = ['1024x1024', '1536x1024', '1024x1536'];
     public const QUALITIES = ['low', 'medium', 'high'];
 
-    public function index(Request $request, PixelforgeClient $client): Response
+    public function index(Request $request, PixelforgeClient $client, \App\Services\Pixelforge\PendingSync $sync): Response
     {
+        // Missed-webhook safety net, at most every 15s per user (the page polls every 2s while busy).
+        if (\Illuminate\Support\Facades\Cache::add('pending-sync:'.$request->user()->id, true, 15)) {
+            $sync->run(userId: $request->user()->id, olderThanSeconds: 45, limit: 5);
+        }
+
         $generations = $request->user()->generations()->latest('id')->limit(50)->get();
 
         return Inertia::render('Generations', [
